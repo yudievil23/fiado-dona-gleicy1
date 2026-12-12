@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FIADO — Restaurante Dona Gleicy</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/responsivo.css" />
+  <link rel="stylesheet" href="css/clientes.css" />
+  <link rel="stylesheet" href="css/fiados.css" />
+  <link rel="stylesheet" href="css/pagamentos.css" />
+  <link rel="stylesheet" href="css/supermercado.css" />
+  <link rel="stylesheet" href="css/impressao.css" media="print" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Menu Lateral (Desktop / Notebook / Tablet deitado) -->
+    <aside id="sidebar" class="sidebar" aria-label="Menu principal">
+      <div class="brand">
+        <div class="brand-mark">DG</div>
+        <div>
+          <h1 class="brand-title">FIADO</h1>
+          <p class="brand-sub">RESTAURANTE DONA GLEICY</p>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="dashboard">🏠 Painel</button>
+        <button type="button" class="nav-item" data-view="clientes">👥 Clientes</button>
+        <button type="button" class="nav-item" data-view="fiados">🧾 Fiados</button>
+        <button type="button" class="nav-item" data-view="pagamentos">💰 Pagamentos</button>
+        <button type="button" class="nav-item" data-view="supermercado">🛒 Compras do Dia</button>
+        <button type="button" class="nav-item" data-view="historico-compras">📅 Histórico Compras</button>
+        <button type="button" class="nav-item" data-view="relatorios">📊 Relatórios</button>
+        <button type="button" class="nav-item" data-view="configuracoes">⚙️ Configurações</button>
+      </nav>
+
+      <div class="sidebar-promo">
+        <strong>Controle Diário</strong>
+        <p>Gerencie fiados e compras do restaurante em tempo real.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-goto="clientes">+ Novo Cliente</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <span id="realtime-status" class="status-pill">Conectando...</span>
+        <small class="aviso-publico">Acesso direto sem login (não armazenar dados sensíveis).</small>
+      </div>
+    </aside>
+
+    <div id="backdrop" class="backdrop" hidden></div>
+
+    <!-- Área Principal -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-menu-mobile" class="btn-icon" aria-label="Abrir menu">☰</button>
+          <div class="location-pill">
+            <span>📍 Manaus, AM</span>
+            <small id="data-manaus-label">Carregando data...</small>
+          </div>
+        </div>
+
+        <div class="topbar-search">
+          <input type="search" id="busca-global" class="search-pill" placeholder="🔍 Pesquisar cliente ou produto..." />
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-atualizar" class="btn btn-secondary">↻ Atualizar</button>
+        </div>
+      </header>
+
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <main class="content">
+        <h2 id="view-title" class="view-title sr-only">Painel Principal</h2>
+
+        <!-- PAINEL (Visual inspirado na referência) -->
+        <section id="view-dashboard" class="view active">
+          <!-- Banner Hero Suave -->
+          <div class="hero-banner">
+            <div class="hero-text">
+              <span class="hero-tag">Sistema de gerenciamento financeiro e compras</span>
+              <h2>FIADO<br /><span>RESTAURANTE DONA GLEICY</span></h2>
+              <p>Acompanhe clientes, dívidas em aberto, recebimentos e a lista de supermercado sincronizada em tempo real.</p>
+              <div class="card-actions">
+                <button type="button" class="btn btn-primary" data-goto="clientes">Abrir Clientes →</button>
+                <button type="button" class="btn btn-secondary" data-goto="supermercado">Compras do Dia →</button>
+              </div>
+            </div>
+            <div class="hero-summary-card">
+              <span class="hero-badge">🔥 Resumo de Hoje</span>
+              <strong id="kpi-pendente-hero">R$ 0,00</strong>
+              <p>Total pendente a receber</p>
+              <button type="button" class="link-btn" data-goto="fiados">Ver fiados →</button>
+            </div>
+          </div>
+
+          <!-- Atalhos Rápidos (estilo Categorias da referência) -->
+          <div class="section-head">
+            <h3>Acesso Rápido</h3>
+            <button type="button" class="link-btn" data-goto="relatorios">Ver tudo</button>
+          </div>
+          <div class="quick-grid">
+            <button type="button" class="quick-card" data-goto="clientes">
+              <span class="quick-icon">👥</span>
+              <strong>Clientes</strong>
+              <small id="kpi-clientes">0 ativos</small>
+            </button>
+            <button type="button" class="quick-card" data-goto="fiados">
+              <span class="quick-icon">🧾</span>
+              <strong>Em Aberto</strong>
+              <small id="kpi-abertos">0 fiados</small>
+            </button>
+            <button type="button" class="quick-card" data-goto="pagamentos">
+              <span class="quick-icon">💵</span>
+              <strong>Recebido</strong>
+              <small id="kpi-recebido">R$ 0,00</small>
+            </button>
+            <button type="button" class="quick-card" data-goto="supermercado">
+              <span class="quick-icon">🛒</span>
+              <strong>Falta Comprar</strong>
+              <small id="kpi-compras-pendentes">0 itens</small>
+            </button>
+            <button type="button" class="quick-card" data-goto="supermercado">
+              <span class="quick-icon">✅</span>
+              <strong>Comprados</strong>
+              <small id="kpi-compras-feitas">0 itens</small>
+            </button>
+            <button type="button" class="quick-card" data-goto="historico-compras">
+              <span class="quick-icon">📅</span>
+              <strong>Histórico</strong>
+              <small>Dias anteriores</small>
+            </button>
+          </div>
+
+          <!-- Módulos Principais -->
+          <div class="section-head">
+            <h3>Módulos do Sistema</h3>
+          </div>
+          <div class="modules-grid">
+            <article class="card module-card">
+              <div class="module-top">
+                <span class="module-icon">📒</span>
+                <span class="badge badge-pendente">Módulo 1</span>
+              </div>
+              <h4>Controle de Fiados</h4>
+              <p>Cadastro de clientes, consumo com vários itens, pagamentos parciais ou totais, vencimentos e recibo térmico 80 mm.</p>
+              <div class="card-actions">
+                <button type="button" class="btn btn-primary" data-goto="clientes">Gerenciar Clientes</button>
+                <button type="button" class="btn btn-secondary" data-goto="fiados">Lista de Fiados</button>
+              </div>
+            </article>
+
+            <article class="card module-card">
+              <div class="module-top">
+                <span class="module-icon">🛍️</span>
+                <span class="badge badge-pago">Módulo 2 • Tempo Real</span>
+              </div>
+              <h4>Compras de Supermercado do Dia</h4>
+              <p>Lista compartilhada entre celular e computador com alerta sonoro, valor pago e virada automática à meia-noite (Manaus).</p>
+              <div class="card-actions">
+                <button type="button" class="btn btn-primary" data-goto="supermercado">Lista de Hoje</button>
+                <button type="button" class="btn btn-secondary" data-goto="historico-compras">Ver Histórico</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="view-clientes" class="view" hidden>
+          <div class="toolbar">
+            <input type="search" id="busca-cliente" class="input" placeholder="Pesquisar cliente por nome ou CPF..." />
+            <div class="toolbar-right">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="filtro-inativos" /> Mostrar inativos
+              </label>
+              <button type="button" id="btn-novo-cliente" class="btn btn-primary">+ Novo Cliente</button>
+            </div>
+          </div>
+          <div id="lista-clientes" class="clientes-grid"></div>
+          <div id="detalhe-cliente" class="card detalhe-cliente" hidden></div>
+        </section>
+
+        <!-- FIADOS -->
+        <section id="view-fiados" class="view" hidden>
+          <div class="toolbar">
+            <select id="filtro-status-fiado" class="input">
+              <option value="">Todos os status</option>
+              <option value="pendente">Pendente</option>
+              <option value="parcial">Parcialmente pago</option>
+              <option value="pago">Pago</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+            <button type="button" id="btn-novo-fiado-geral" class="btn btn-primary">+ Adicionar Fiado</button>
+          </div>
+          <div id="lista-fiados" class="table-wrap"></div>
+        </section>
+
+        <!-- PAGAMENTOS -->
+        <section id="view-pagamentos" class="view" hidden>
+          <div id="lista-pagamentos" class="table-wrap"></div>
+        </section>
+
+        <!-- SUPERMERCADO -->
+        <section id="view-supermercado" class="view" hidden>
+          <div class="toolbar">
+            <div>
+              <strong id="supermercado-data-titulo">Lista de Hoje</strong>
+              <span id="supermercado-resumo" class="muted"></span>
+            </div>
+            <button type="button" id="btn-add-produto" class="btn btn-primary">+ Adicionar Produto</button>
+          </div>
+          <div class="supermercado-cols">
+            <div class="card">
+              <h3>Pendentes</h3>
+              <div id="lista-compras-pendentes" class="compras-lista"></div>
+            </div>
+            <div class="card">
+              <h3>Comprados</h3>
+              <div id="lista-compras-comprados" class="compras-lista"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HISTÓRICO COMPRAS -->
+        <section id="view-historico-compras" class="view" hidden>
+          <div class="toolbar">
+            <input type="date" id="data-historico-compras" class="input" />
+            <button type="button" id="btn-buscar-historico-compras" class="btn btn-secondary">Consultar Dia</button>
+          </div>
+          <div id="conteudo-historico-compras" class="card"></div>
+        </section>
+
+        <!-- RELATÓRIOS -->
+        <section id="view-relatorios" class="view" hidden>
+          <div class="toolbar">
+            <input type="date" id="rel-inicio" class="input" />
+            <input type="date" id="rel-fim" class="input" />
+            <button type="button" id="btn-gerar-relatorio" class="btn btn-primary">Filtrar</button>
+            <button type="button" id="btn-imprimir-extrato-geral" class="btn btn-secondary">Imprimir Extrato</button>
+          </div>
+          <div id="conteudo-relatorios" class="card"></div>
+        </section>
+
+        <!-- CONFIGURAÇÕES -->
+        <section id="view-configuracoes" class="view" hidden>
+          <div class="card">
+            <h3>Supermercados Cadastrados</h3>
+            <div class="inline-form">
+              <input type="text" id="novo-supermercado-nome" class="input" placeholder="Ex.: DB Supermercado" />
+              <button type="button" id="btn-salvar-supermercado" class="btn btn-primary">Salvar</button>
+            </div>
+            <ul id="lista-supermercados" class="lista-simples"></ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Barra Inferior Fixa (iPhone / Android / Celulares) -->
+    <nav class="bottom-nav" aria-label="Navegação rápida mobile">
+      <button type="button" class="bottom-item active" data-view="dashboard"><span>🏠</span><small>Painel</small></button>
+      <button type="button" class="bottom-item" data-view="clientes"><span>👥</span><small>Clientes</small></button>
+      <button type="button" class="bottom-item" data-view="fiados"><span>🧾</span><small>Fiados</small></button>
+      <button type="button" class="bottom-item" data-view="supermercado"><span>🛒</span><small>Compras</small></button>
+    </nav>
+  </div>
+
+  <!-- Modal Genérico -->
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Modal</h3>
+        <button type="button" id="modal-fechar" class="btn-icon" aria-label="Fechar">✕</button>
+      </div>
+      <div id="modal-corpo" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Área Exclusiva de Impressão Térmica 80mm -->
+  <div id="print-area" class="print-area" aria-hidden="true"></div>
+
+  <script src="js/supabase.js"></script>
+  <script src="js/utilitarios.js"></script>
+  <script src="js/navegacao.js"></script>
+  <script src="js/impressao.js"></script>
+  <script src="js/notificacoes.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/pagamentos.js"></script>
+  <script src="js/fiados.js"></script>
+  <script src="js/supermercado.js"></script>
+  <script src="js/historico-compras.js"></script>
+  <script src="js/relatorios.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
