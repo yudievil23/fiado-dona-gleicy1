@@ -127,6 +127,9 @@ CREATE TABLE IF NOT EXISTS public.supermercados (
 CREATE TABLE IF NOT EXISTS public.compras_supermercado (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   nome_produto VARCHAR(180) NOT NULL,
+  quantidade NUMERIC(12,3) NOT NULL DEFAULT 1,
+  valor_unitario NUMERIC(12,2),
+  valor_total_item NUMERIC(12,2),
   foto_url TEXT,
   supermercado_id UUID REFERENCES public.supermercados(id) ON DELETE SET NULL,
   supermercado_nome VARCHAR(140),
@@ -138,11 +141,15 @@ CREATE TABLE IF NOT EXISTS public.compras_supermercado (
   origem_dispositivo VARCHAR(120),
   criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT chk_compras_valor CHECK (valor_pago IS NULL OR valor_pago >= 0)
+  CONSTRAINT chk_compras_valor CHECK (valor_pago IS NULL OR valor_pago >= 0),
+  CONSTRAINT chk_compras_quantidade CHECK (quantidade > 0),
+  CONSTRAINT chk_compras_unitario CHECK (valor_unitario IS NULL OR valor_unitario >= 0),
+  CONSTRAINT chk_compras_total_item CHECK (valor_total_item IS NULL OR valor_total_item >= 0)
 );
 
 CREATE INDEX IF NOT EXISTS idx_compras_data ON public.compras_supermercado (data_referencia);
 CREATE INDEX IF NOT EXISTS idx_compras_comprado ON public.compras_supermercado (comprado);
+
 
 -- =========================================================
 -- DADOS INICIAIS (IDEMPOTENTES)
@@ -157,6 +164,7 @@ INSERT INTO public.supermercados (nome) VALUES
   ('Supermercado Vitória'),
   ('Supermercado Baratão')
 ON CONFLICT (nome) DO NOTHING;
+
 
 -- =========================================================
 -- FUNÇÕES E REGRAS FINANCEIRAS (POSTGRESQL)
