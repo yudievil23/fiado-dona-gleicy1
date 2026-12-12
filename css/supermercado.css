@@ -3,3 +3,10 @@
 .compra-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .compra-item.comprado { background: var(--ok-soft); border-color: #86efac; }
 .compra-foto { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
+.supermercado-totais { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px 36px; align-items: center; }
+.supermercado-totais .total-bloco { display: flex; flex-direction: column; }
+.supermercado-totais .total-bloco span { color: var(--muted); font-size: 0.85rem; }
+.supermercado-totais .total-bloco strong { font-size: 1.25rem; }
+.supermercado-totais .total-geral strong { color: var(--accent); }
+.compra-total-preview { font-size: 1rem; }
+.compra-total-preview strong { color: var(--accent); }
