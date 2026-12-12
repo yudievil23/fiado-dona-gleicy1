@@ -1,0 +1,5 @@
+.supermercado-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.compras-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.compra-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.compra-item.comprado { background: var(--ok-soft); border-color: #86efac; }
+.compra-foto { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
