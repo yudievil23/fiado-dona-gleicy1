@@ -1,6 +1,6 @@
 # FIADO — Restaurante Dona Gleicy
 
-Sistema web para controle de fiados, pagamentos, comprovantes térmicos (80 mm) e lista de compras de supermercado em tempo real com Supabase.
+Sistema web para controle de fiados, pagamentos, comprovantes térmicos (80 mm) e lista de compras de supermercado em tempo real com Supabase (com quantidade, valor unitário, total automático por item e total geral da compra).
 
 ## Estrutura
 - `index.html` — página principal
