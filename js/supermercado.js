@@ -1,3 +1,18 @@
+function formatarQuantidade(qtd) {
+  return Number(qtd || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+function totalItemCompra(item) {
+  const salvo = Number(item?.valor_total_item || 0);
+  if (salvo > 0) return salvo;
+  const calc = Number(item?.quantidade || 1) * Number(item?.valor_unitario || 0);
+  return calc > 0 ? Number(calc.toFixed(2)) : 0;
+}
+
+function valorCompradoItem(item) {
+  return item?.valor_pago != null ? Number(item.valor_pago) : totalItemCompra(item);
+}
+
 async function carregarSupermercado() {
   const hoje = hojeManausISO();
   document.getElementById('supermercado-data-titulo').textContent = `Lista de Hoje (${formatarDataBR(hoje)})`;
@@ -15,6 +30,7 @@ async function carregarSupermercado() {
       <div style="flex:1">
         <strong>${item.nome_produto}</strong>
         <div class="muted">${item.supermercado_nome || 'Sem mercado'} ${item.observacao ? `• ${item.observacao}` : ''}</div>
+        ${totalItemCompra(item) > 0 && (Number(item.quantidade || 1) !== 1 || !item.comprado) ? `<div class="muted">${formatarQuantidade(item.quantidade || 1)} × ${formatarMoeda(item.valor_unitario)} = <strong>${formatarMoeda(totalItemCompra(item))}</strong></div>` : ''}
         ${item.comprado ? `<div class="muted">Pago: ${formatarMoeda(item.valor_pago)}</div>` : ''}
       </div>
       <div class="card-actions" style="margin:0">
@@ -28,6 +44,16 @@ async function carregarSupermercado() {
 
   document.getElementById('lista-compras-pendentes').innerHTML = pendentes.map(renderItem).join('') || '<p class="muted">Nada pendente.</p>';
   document.getElementById('lista-compras-comprados').innerHTML = comprados.map(renderItem).join('') || '<p class="muted">Nenhum item comprado ainda.</p>';
+
+  const totalComprado = comprados.reduce((s, i) => s + valorCompradoItem(i), 0);
+  const totalPendente = pendentes.reduce((s, i) => s + totalItemCompra(i), 0);
+  const totaisEl = document.getElementById('supermercado-totais');
+  if (totaisEl) {
+    totaisEl.innerHTML = `
+      <div class="total-bloco"><span>Total comprado</span><strong>${formatarMoeda(totalComprado)}</strong></div>
+      <div class="total-bloco"><span>Falta comprar (estimado)</span><strong>${formatarMoeda(totalPendente)}</strong></div>
+      <div class="total-bloco total-geral"><span>Total geral da lista</span><strong>${formatarMoeda(totalComprado + totalPendente)}</strong></div>`;
+  }
 }
 
 async function abrirFormProduto(id = null) {
@@ -41,6 +67,9 @@ async function abrirFormProduto(id = null) {
   abrirModal(item ? 'Editar Produto' : 'Adicionar Produto', `
     <form id="form-produto" class="form-grid">
       <label>Nome do produto *<input name="nome_produto" class="input" required value="${item?.nome_produto || ''}" /></label>
+      <label>Quantidade<input type="number" step="0.001" min="0.001" name="quantidade" class="input" required value="${item?.quantidade ?? 1}" /></label>
+      <label>Valor unitário (R$)<input type="number" step="0.01" min="0" name="valor_unitario" class="input" placeholder="0,00" value="${item?.valor_unitario ?? ''}" /></label>
+      <div class="compra-total-preview">Total: <strong id="produto-total-preview">${formatarMoeda(totalItemCompra(item || {}))}</strong></div>
       <label>Supermercado (lista ou novo)
         <input list="lista-mercados-dl" name="supermercado_nome" class="input" value="${item?.supermercado_nome || ''}" />
         <datalist id="lista-mercados-dl">${(mercados || []).map(m => `<option value="${m.nome}">`).join('')}</datalist>
@@ -53,6 +82,14 @@ async function abrirFormProduto(id = null) {
       </div>
     </form>
   `, (corpo) => {
+    const recalcTotal = () => {
+      const qtd = Number(corpo.querySelector('[name="quantidade"]').value || 0);
+      const unit = Number(corpo.querySelector('[name="valor_unitario"]').value || 0);
+      corpo.querySelector('#produto-total-preview').textContent = formatarMoeda(Number((qtd * unit).toFixed(2)));
+    };
+    corpo.querySelector('[name="quantidade"]').addEventListener('input', recalcTotal);
+    corpo.querySelector('[name="valor_unitario"]').addEventListener('input', recalcTotal);
+
     corpo.querySelector('#form-produto').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -70,8 +107,17 @@ async function abrirFormProduto(id = null) {
         await db.from('supermercados').upsert({ nome: mercadoNome }, { onConflict: 'nome' });
       }
 
+      const quantidade = Number(fd.get('quantidade'));
+      if (!quantidade || quantidade <= 0) return toast('Informe uma quantidade maior que zero.', 'err');
+      const unitBruto = String(fd.get('valor_unitario') || '').trim();
+      const valor_unitario = unitBruto === '' ? null : Number(unitBruto);
+      const valor_total_item = valor_unitario != null ? Number((quantidade * valor_unitario).toFixed(2)) : null;
+
       const payload = {
         nome_produto: String(fd.get('nome_produto')).trim(),
+        quantidade,
+        valor_unitario,
+        valor_total_item,
         supermercado_nome: mercadoNome,
         observacao: String(fd.get('observacao') || '').trim() || null,
         foto_url,
@@ -91,10 +137,13 @@ async function abrirFormProduto(id = null) {
   });
 }
 
-function confirmarCompra(id) {
+async function confirmarCompra(id) {
+  const { data: item } = await db.from('compras_supermercado').select('*').eq('id', id).single();
+  const totalPrevisto = totalItemCompra(item || {});
   abrirModal('Confirmar Compra', `
     <form id="form-confirmar-compra" class="form-grid">
-      <label>Valor efetivamente pago (R$) *<input type="number" step="0.01" min="0" name="valor_pago" class="input" required /></label>
+      ${totalPrevisto > 0 ? `<p class="muted">${formatarQuantidade(item.quantidade || 1)} × ${formatarMoeda(item.valor_unitario)} = <strong>${formatarMoeda(totalPrevisto)}</strong> (ajuste se o preço mudou)</p>` : ''}
+      <label>Valor efetivamente pago (R$) *<input type="number" step="0.01" min="0" name="valor_pago" class="input" required value="${totalPrevisto > 0 ? totalPrevisto : ''}" /></label>
       <div class="card-actions">
         <button type="submit" class="btn btn-ok">Confirmar</button>
         <button type="button" class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
